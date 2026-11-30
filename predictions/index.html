@@ -421,6 +421,7 @@
   .mp-zero{font-size:12px;color:var(--ink-faint);margin:8px 0 0 8px;line-height:1.4;}
   .mp-bar{height:8px;border-radius:99px;background:var(--surface-alt);margin:5px 0 0 19px;overflow:hidden;}
   .mp-bar > i{display:block;height:100%;border-radius:99px;background:var(--accent);}
+  table.grid-rowchoice th{text-align:left;padding-left:10px;letter-spacing:.06em;text-transform:uppercase;font-size:11px;}
   table.grid-rowchoice td.gr-opt{text-align:left;padding:6px 10px;}
   table.grid-rowchoice td.gr-opt label{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:normal;font-weight:600;}
   table.grid-rowchoice td.grow-label{font-weight:700;}
@@ -1739,7 +1740,15 @@
       var html = '<input type="hidden" data-bonus="'+i+'" value="'+esc(val||'')+'">';
       if(q.gridRowChoices){
         // mreža, kjer ima vsaka vrstica svoje možnosti (npr. zmagovalec vsakega četrtfinala: ekipa 1 / ekipa 2)
-        html += '<div class="table-scroll"><table class="grid-table grid-rowchoice" data-grid="'+i+'"><tbody>';
+        html += '<div class="table-scroll"><table class="grid-table grid-rowchoice" data-grid="'+i+'">';
+        // glava stolpcev (npr. DOMA / GOST) - stolpci so enaki za vse vrstice, v celicah pa je ekipa te vrstice
+        var rcFirst = (q.gridRows||[]).length ? (q.gridRowChoices[q.gridRows[0]]||[]) : [];
+        if((q.gridCols||[]).length && (q.gridCols||[]).length===rcFirst.length){
+          html += '<thead><tr><th></th>';
+          q.gridCols.forEach(function(c){ html += '<th>'+esc(c)+'</th>'; });
+          html += '</tr></thead>';
+        }
+        html += '<tbody>';
         (q.gridRows||[]).forEach(function(r, ri){
           html += '<tr><td class="grow-label">'+esc(r)+'</td>';
           (q.gridRowChoices[r]||[]).forEach(function(c){
