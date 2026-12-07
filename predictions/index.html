@@ -380,6 +380,8 @@
   /* Bonus odgovori: dolg odgovor (npr. izbrana tekma) razširi stolpec v širino, ne v višino. */
   table.pm th.pm-bonus,table.pm td.pm-bonus{min-width:120px;line-height:1.2;padding-left:10px;padding-right:10px;}
   table.pm td.pm-bonus{white-space:nowrap;font-weight:600;}
+  table.pm th.pm-sub,table.pm td.pm-sub{min-width:84px;max-width:none;padding-left:8px;padding-right:8px;}
+  table.pm th.pm-sub{white-space:nowrap;font-size:11.5px;font-weight:600;}
   table.pm th.pm-bonus{white-space:normal;font-size:11.5px;font-weight:600;}
   table.pm .pm-sep{border-left:2px solid var(--border-strong,var(--border));}
   table.pm td.pm-name,table.pm th.pm-corner{position:sticky;left:0;z-index:3;background:var(--surface-alt);font-weight:800;text-align:left;padding:6px 10px;min-width:86px;border-right:2px solid var(--border-strong,var(--border));}
@@ -2445,20 +2447,42 @@
     if(!graded) html += '<p class="small muted" style="margin:8px 0;">Krog še ni ocenjen — obarvanje in točke se pojavijo po ocenjevanju.</p>';
     html += '<div class="table-scroll" style="margin-top:8px;"><table class="pm"><thead>';
 
+    /* Bonus vprašanje tipa mreža z ločenimi možnostmi po vrstici (npr. zmagovalci 4 četrtfinalnih tekem)
+       se razdeli na več stolpcev pod skupnim naslovom; vsak stolpec = ena vrstica mreže. */
+    function splitRows(q){ return (q.type==='grid' && q.gridRowChoices && (q.gridRows||[]).length) ? q.gridRows : null; }
+    function shortNick(t){ var w = String(t||'').trim().split(/\s+/); return w[w.length-1] || ''; }
+    var bonusCols = 0, hasSplit = false;
+    questions.forEach(function(q){ var sr = splitRows(q); if(sr){ hasSplit = true; bonusCols += sr.length; } else bonusCols += 1; });
+    var hdrSpan = hasSplit ? 3 : 2, midSpan = hasSplit ? 2 : 1;
+
     // vrstica 1: skupine
-    html += '<tr><th class="pm-corner" rowspan="2">IGRALEC \\ ZA</th>';
+    html += '<tr><th class="pm-corner" rowspan="'+hdrSpan+'">IGRALEC \\ ZA</th>';
     matchups.forEach(function(m, i){ html += '<th colspan="2" class="pm-grp pm-sep">Tekma '+(i+1)+'</th>'; });
-    html += '<th class="pm-corner2 pm-sep" rowspan="2">IGRALEC</th>';
-    html += '<th class="pm-total-h" rowspan="2">VSOTA<br>TOČK</th>';
-    if(questions.length) html += '<th class="pm-grp pm-sep" colspan="'+questions.length+'">Bonus vprašanja</th>';
+    html += '<th class="pm-corner2 pm-sep" rowspan="'+hdrSpan+'">IGRALEC</th>';
+    html += '<th class="pm-total-h" rowspan="'+hdrSpan+'">VSOTA<br>TOČK</th>';
+    if(questions.length) html += '<th class="pm-grp pm-sep" colspan="'+bonusCols+'">Bonus vprašanja</th>';
     html += '</tr><tr>';
     cols.forEach(function(c){
-      html += '<th class="pm-th'+(c.first?' pm-sep':'')+'" title="'+esc(c.team)+'">'+esc(teamColLabel(c.team))+'</th>';
+      html += '<th class="pm-th'+(c.first?' pm-sep':'')+'" rowspan="'+midSpan+'" title="'+esc(c.team)+'">'+esc(teamColLabel(c.team))+'</th>';
     });
     questions.forEach(function(q, qi){
-      html += '<th class="pm-th pm-bonus'+(qi===0?' pm-sep':'')+'" title="'+esc(q.text||'')+'">'+esc(q.text||('Vprašanje '+(qi+1)))+'</th>';
+      var sr = splitRows(q);
+      if(sr) html += '<th class="pm-th pm-bonus'+(qi===0?' pm-sep':'')+'" colspan="'+sr.length+'" title="'+esc(q.text||'')+'">'+esc(q.text||('Vprašanje '+(qi+1)))+'</th>';
+      else html += '<th class="pm-th pm-bonus'+(qi===0?' pm-sep':'')+'" rowspan="'+midSpan+'" title="'+esc(q.text||'')+'">'+esc(q.text||('Vprašanje '+(qi+1)))+'</th>';
     });
-    html += '</tr></thead><tbody>';
+    html += '</tr>';
+    if(hasSplit){
+      html += '<tr>';
+      questions.forEach(function(q, qi){
+        var sr = splitRows(q); if(!sr) return;
+        sr.forEach(function(r, ri){
+          var ch = q.gridRowChoices[r] || [];
+          html += '<th class="pm-th pm-sub'+((qi===0 && ri===0)?' pm-sep':'')+'" title="'+esc(r)+'">'+esc(ch.length>=2 ? shortNick(ch[0])+' – '+shortNick(ch[1]) : r)+'</th>';
+        });
+      });
+      html += '</tr>';
+    }
+    html += '</thead><tbody>';
 
     roster.forEach(function(u){
       var sub = subBy[u.id];
@@ -2486,6 +2510,29 @@
       html += '<td class="pm-total">'+(sub ? totalVal : '–')+'</td>';
       questions.forEach(function(q, qi){
         var cls = 'pm-cell pm-bonus'+(qi===0?' pm-sep':'');
+        var srows = splitRows(q);
+        if(srows){
+          // en stolpec na vrstico mreže: zeleno = pravilna izbira, rdeče = napačna (če je rešitev znana)
+          var gAns = sub ? parseGridVal((sub.bonusAnswers||[])[qi]) : {};
+          var gPts = (graded && sub) ? (sub.bonusPoints||[])[qi] : null;
+          var gOpts = (q.options||[]).filter(function(o){ return typeof o==='number'; });
+          var gMax = gOpts.length ? Math.max.apply(null, gOpts) : 0;
+          srows.forEach(function(r, ri){
+            var c2 = 'pm-cell pm-bonus pm-sub'+((qi===0 && ri===0)?' pm-sep':'');
+            if(!sub){ html += '<td class="'+c2+' pm-na">–</td>'; return; }
+            var pickR = gAns[r] || '';
+            var correct = q.gridCorrect ? q.gridCorrect[r] : null;
+            if(graded && pickR){
+              if(correct) c2 += (pickR===correct ? ' pm-win' : ' pm-lose');
+              else if(typeof gPts==='number') c2 += (gPts>0 && gPts>=gMax ? ' pm-win' : (gPts>0 ? ' pm-part' : ' pm-lose'));
+            }
+            var tipR = [uname, r, 'Izbira: '+(pickR||'—')];
+            if(correct) tipR.push('Rešitev: '+correct);
+            if(graded && typeof gPts==='number') tipR.push('Točke za vprašanje: '+fmtPts(gPts)+(gMax ? ' (največ '+gMax+')' : ''));
+            html += '<td class="'+c2+'" data-tip="'+esc(tipR.join('\n'))+'">'+esc(pickR ? shortNick(pickR) : '—')+'</td>';
+          });
+          return;
+        }
         if(!sub){ html += '<td class="'+cls+' pm-na">–</td>'; return; }
         var ans = (sub.bonusAnswers||[])[qi];
         var pts = graded ? (sub.bonusPoints||[])[qi] : null;
@@ -2508,7 +2555,7 @@
     });
 
     // spodnje vrstice
-    var tail = 2 + (questions.length ? questions.length : 0);
+    var tail = 2 + (questions.length ? bonusCols : 0);
     function footRow(label, cellFn, cls){
       var r = '<tr class="pm-foot '+(cls||'')+'"><td class="pm-name">'+label+'</td>';
       cols.forEach(function(c){ r += '<td class="pm-cell'+(c.first?' pm-sep':'')+'">'+cellFn(c)+'</td>'; });
@@ -3074,7 +3121,7 @@
     var choicesStr = (q.choices||[]).join(', ');
     var gridRowsStr = (q.gridRows||[]).join(', ');
     var gridColsStr = (q.gridCols||[]).join(', ');
-    var html = '<div class="bonusq" data-bi="'+i+'"'+(q.gridRowChoices ? ' data-rowchoices="'+esc(JSON.stringify(q.gridRowChoices))+'"' : '')+'>';
+    var html = '<div class="bonusq" data-bi="'+i+'"'+(q.gridRowChoices ? ' data-rowchoices="'+esc(JSON.stringify(q.gridRowChoices))+'"' : '')+(q.gridCorrect ? ' data-gridcorrect="'+esc(JSON.stringify(q.gridCorrect))+'"' : '')+'>';
     html += '<div class="field"><label>Vprašanje '+(i+1)+'</label><input type="text" class="bq-text" value="'+esc(q.text||'')+'" placeholder="npr. Koliko točk bo dosegel Luka Dončić?"></div>';
     html += '<div class="field"><label>Tip vprašanja</label><select class="bq-type">';
     QUESTION_TYPES.forEach(function(t){
@@ -3322,6 +3369,14 @@
             var rcAll = JSON.parse(rcRaw), rcOut = {};
             q.gridRows.forEach(function(r){ if(rcAll[r]) rcOut[r] = rcAll[r]; });
             if(Object.keys(rcOut).length) q.gridRowChoices = rcOut;
+          }catch(e){}
+        }
+        var gcRaw = row.getAttribute('data-gridcorrect');
+        if(gcRaw){
+          try{
+            var gcAll = JSON.parse(gcRaw), gcOut = {};
+            q.gridRows.forEach(function(r){ if(gcAll[r]) gcOut[r] = gcAll[r]; });
+            if(Object.keys(gcOut).length) q.gridCorrect = gcOut;
           }catch(e){}
         }
       }
