@@ -1608,6 +1608,33 @@ li.dropdown:hover .dropdown-columns {
         margin: 0;
     }
 
+    /* Lovorike prvakov ob imenu ekipe (ekipe/*.html): zgornje pravilo
+       ("div.col-7.main img" = širina 100 %) jih je raztegnilo čez cel
+       zaslon. Tu jim vrnemo naravno širino in višino 30 px; ker je ime
+       ekipe na mobilnem v svoji vrstici, so krone spodaj, sredinsko in
+       skupaj v isti vrstici. */
+    div.col-7.main .team-crowns {
+        display: block;
+        margin-top: 0.2em;
+    }
+
+    div.col-7.main .team-crowns img {
+        width: auto;
+        height: 30px;
+        max-width: none;
+        margin: 0 4px;
+        top: 0;
+    }
+
+    /* Tabele: 0,5 px obrobe so na mnogih telefonih (zaslon z gostoto
+       pikslov, ki ni celo število) izginile, zato imajo tu polnih 1 px. */
+    table,
+    th,
+    td {
+        border: 1px solid #000;
+        border-collapse: collapse;
+    }
+
     /* Footer je bil prej na mobilnem popolnoma skrit (izgubljen ESPN
        link, donate gumb, spodnja navigacija). Zdaj ostane viden, le v
        kompaktnejši, mobilno-prijazni postavitvi (glej pravila spodaj). */
