@@ -3662,8 +3662,9 @@
       html += '<p class="small muted">'+gradingSubs.length+' oddanih napovedi.</p>';
       (round.matchups||[]).forEach(function(m, i){
         html += '<div class="matchup" data-gi="'+i+'"><span class="idx">'+(i+1)+'</span>';
-        [m.a, m.b].forEach(function(team){
-          html += '<button type="button" class="pickbtn'+(gradingWinners[i]===team?' winner-marker':'')+'" data-team="'+esc(team)+'">'+pickbtnContent(team)+'</button>';
+        [[m.a, m.ra], [m.b, m.rb]].forEach(function(tr){
+          var team = tr[0];
+          html += '<button type="button" class="pickbtn'+(gradingWinners[i]===team?' winner-marker':'')+'" data-team="'+esc(team)+'">'+pickbtnContent(team, tr[1])+'</button>';
         });
         html += '</div>';
       });
