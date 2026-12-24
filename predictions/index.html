@@ -1644,7 +1644,7 @@
     if(openRounds.length>1){
       html += '<div class="field"><label>Krog</label><select id="submitRoundSelect">';
       openRounds.forEach(function(r){
-        var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : (krogName(r)+(r.label?' — '+r.label:''));
+        var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : (krogName(r)+(r.label && !r.specialType ?' — '+r.label:''));
         html += '<option value="'+esc(r.id)+'">'+esc(lbl)+'</option>';
       });
       html += '</select></div>';
@@ -1828,7 +1828,7 @@
       : (existing ? (existing.bonusAnswers||[]).slice() : new Array(questions.length).fill(''));
     var html = '<div class="card">';
     html += '<div class="row" style="justify-content:space-between;margin-bottom:8px;">';
-    html += '<h3>'+(isSpecial ? esc(round.label||specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+esc(round.label):'')))+'</h3>';
+    html += '<h3>'+(isSpecial ? esc(round.label||specialTypeLabel(round.specialType)) : (krogName(round)+(round.label && !round.specialType ?' — '+esc(round.label):'')))+'</h3>';
     html += '<span class="badge open">Odprto za oddajo</span>';
     html += '</div>';
     if(existing) html += '<p class="small muted">Napoved je že oddana — lahko jo urediš do zaklepa kroga.</p>';
@@ -1956,7 +1956,7 @@
 
   function renderHistoryRoundOverviewCard(round, subs){
     var isSpecial = round.kind==='special';
-    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+round.label:''));
+    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label && !round.specialType ?' — '+round.label:''));
     var N = subs.length;
     var html = '<details class="card history-round"><summary>';
     html += '<span class="hrs-title">'+esc(titleLabel)+'</span>';
@@ -2429,7 +2429,7 @@
   function fmtPts(n){ return (typeof n==='number' && isFinite(n)) ? String(round2(n)) : '—'; }
 
   function predictionMatrixCardHtml(round, subs, isFirst){
-    var titleLabel = krogName(round)+(round.label ? ' — '+round.label : '');
+    var titleLabel = krogName(round)+(round.label && !round.specialType ? ' — '+round.label : '');
     var graded = round.status==='graded' && (round.winners||[]).length>0;
     var open = (tablesOpenMap[round.id]!==undefined) ? tablesOpenMap[round.id] : isFirst;
     var matchups = round.matchups || [];
@@ -2624,7 +2624,7 @@
 
   function renderHistoryRoundCard(round, sub){
     var isSpecial = round.kind==='special';
-    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+round.label:''));
+    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label && !round.specialType ?' — '+round.label:''));
     var totalStr = (sub && round.status==='graded' && sub.roundTotal!=null) ? ('+'+sub.roundTotal) : '—';
     var html = '<details class="card history-round"><summary>';
     html += '<span class="hrs-title">'+esc(titleLabel)+'</span>';
@@ -2738,7 +2738,7 @@
   }
   function roundTitleOf(round){
     if(round.kind==='special') return round.label || specialTypeLabel(round.specialType);
-    return krogName(round)+(round.label ? ' — '+round.label : '');
+    return krogName(round)+(round.label && !round.specialType ? ' — '+round.label : '');
   }
 
   /* Seznam sprememb med prejšnjo (prev, lahko null) in novo napovedjo (data).
