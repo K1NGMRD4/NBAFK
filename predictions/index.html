@@ -650,7 +650,7 @@
       <div class="section-head">
         <div>
           <h2>Oddaj napoved</h2>
-          <p>Izberi svoje ime, izberi zmagovalce tekem in odgovori na bonus vprašanja</p>
+          <p>Izberi svoje ime, izberi 8 zmagovalcev in odgovori na bonus vprašanja</p>
         </div>
       </div>
       <div id="submit-content"><div class="empty"><span class="icon">⏳</span>Nalagam …</div></div>
@@ -740,17 +740,9 @@
   };
   /* Logotip poiščemo po natančnem nizu "Ekipa (Manager)"; če se zapis razlikuje (drugačen zapis
      managerja, samo ime ekipe, stara imena, šumniki ...), ekipo najdemo po imenu ekipe. */
-  /* NBA ekipe (npr. v XMAS krogu): logotip s spleta, brez W-L zapisa in brez ujemanja s fantasy ekipami. */
-  var NBA_TEAMS = {'atlanta hawks':'atl','boston celtics':'bos','brooklyn nets':'bkn','charlotte hornets':'cha','chicago bulls':'chi','cleveland cavaliers':'cle','dallas mavericks':'dal','denver nuggets':'den','detroit pistons':'det','golden state warriors':'gs','houston rockets':'hou','indiana pacers':'ind','los angeles clippers':'lac','la clippers':'lac','los angeles lakers':'lal','memphis grizzlies':'mem','miami heat':'mia','milwaukee bucks':'mil','minnesota timberwolves':'min','new orleans pelicans':'no','new york knicks':'ny','oklahoma city thunder':'okc','orlando magic':'orl','philadelphia 76ers':'phi','phoenix suns':'phx','portland trail blazers':'por','sacramento kings':'sac','san antonio spurs':'sas','toronto raptors':'tor','utah jazz':'utah','washington wizards':'wsh'};
-  function nbaSlug(team){ return NBA_TEAMS[String(team||'').trim().toLowerCase()] || null; }
-  function nbaLogoImg(team){
-    var sl = nbaSlug(team);
-    return sl ? '<img src="https://a.espncdn.com/i/teamlogos/nba/500/'+sl+'.png" alt="" class="team-logo" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
-  }
   var logoKeyCache = {};
   function resolveLogoKey(team){
     if(!team) return null;
-    if(nbaSlug(team)) return null;
     if(TEAM_LOGOS[team]) return team;
     if(Object.prototype.hasOwnProperty.call(logoKeyCache, team)) return logoKeyCache[team];
     var key = null, n = normName(teamNameOnly(normTeamStr(String(team))));
@@ -761,7 +753,7 @@
     logoKeyCache[team] = key;
     return key;
   }
-  function teamLogoImg(team){ if(nbaSlug(team)) return nbaLogoImg(team); var k = resolveLogoKey(team), src = k ? TEAM_LOGOS[k] : null; return src ? '<img src="'+src+'" alt="" class="team-logo">' : ''; }
+  function teamLogoImg(team){ var k = resolveLogoKey(team), src = k ? TEAM_LOGOS[k] : null; return src ? '<img src="'+src+'" alt="" class="team-logo">' : ''; }
   function teamNameOnly(team){
     var m = /^(.*)\s\([^)]*\)\s*$/.exec(team||'');
     return m ? m[1] : (team||'');
@@ -805,8 +797,7 @@
     return m ? {w:+m[1], l:+m[2], t:+(m[3]||0)} : null;
   }
   function teamRecordHtml(team, rec){
-    var r = parseRecordStr(rec) || TEAM_RECORDS[team];
-    if(!r) return '';
+    var r = parseRecordStr(rec) || TEAM_RECORDS[team] || {w:0,l:0,t:0};
     var cls = r.w>r.l ? 'rec-good' : (r.l>r.w ? 'rec-bad' : 'rec-tie');
     return '<span class="pickbtn-score '+cls+'">('+r.w+'-'+r.l+')</span>';
   }
@@ -1140,7 +1131,7 @@
   }
 
   function matchFuzzyTeam(raw){
-    if(!raw || nbaSlug(raw)) return null;
+    if(!raw) return null;
     raw = normTeamStr(raw);
     var n = normName(raw);
     for(var i=0;i<TEAMS.length;i++){ if(normName(TEAMS[i])===n) return TEAMS[i]; }
@@ -1273,7 +1264,7 @@
       roster.forEach(function(u){ byUser[u.id] = blankRow(u.id, u.nickname||u.name); });
       results.forEach(function(res){
         var r = res.round;
-        var isSpecial = r.kind==='special' || !!r.specialType;
+        var isSpecial = r.kind==='special';
         res.subs.forEach(function(s){
           if(!byUser[s.userId]) byUser[s.userId] = blankRow(s.userId, s.name||rosterName(s.userId));
           var pts = typeof s.roundTotal==='number' ? s.roundTotal : 0;
@@ -1329,7 +1320,7 @@
       var map = {}, prov = {};
       results.forEach(function(res){
         var r = res.round;
-        var isSpecial = r.kind==='special' || !!r.specialType;
+        var isSpecial = r.kind==='special';
         var isProv = r.status!=='graded';
         var target = isProv ? prov : map;
         res.subs.forEach(function(s){
@@ -1392,7 +1383,7 @@
 
   function pointsBoardTableHtml(){
     var graded = leaderboardGradedRounds || [];
-    var matchupRounds = graded.filter(function(r){ return r.kind!=='special' && !r.specialType; }).sort(function(a,b){ return (a.number||0)-(b.number||0); });
+    var matchupRounds = graded.filter(function(r){ return r.kind!=='special'; }).sort(function(a,b){ return (a.number||0)-(b.number||0); });
     var rows = (leaderboardRows || []).slice();
     /* Barvanje vrstic na "Skupno" lestvici: prva 4 mesta zeleno, zadnja 4 rdeče, vmes
        nevtralno/blago modro (glej CSS .rank-top/.rank-mid/.rank-bottom spodaj). Mesto
@@ -1644,7 +1635,7 @@
     if(openRounds.length>1){
       html += '<div class="field"><label>Krog</label><select id="submitRoundSelect">';
       openRounds.forEach(function(r){
-        var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : (krogName(r)+(r.label?' — '+r.label:''));
+        var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : ('Krog '+r.number+(r.label?' — '+r.label:''));
         html += '<option value="'+esc(r.id)+'">'+esc(lbl)+'</option>';
       });
       html += '</select></div>';
@@ -1726,8 +1717,7 @@
     if(type==='choice'){
       var html = '<select data-bonus="'+i+'"><option value="">— izberi —</option>';
       (q.choices||[]).forEach(function(c){
-        var oddsTxt = (q.choiceOdds && q.choiceOdds[c]!=null) ? ' — kvota '+q.choiceOdds[c] : '';
-        html += '<option value="'+esc(c)+'"'+(val===c?' selected':'')+'>'+esc(c)+oddsTxt+'</option>';
+        html += '<option value="'+esc(c)+'"'+(val===c?' selected':'')+'>'+esc(c)+'</option>';
       });
       html += '</select>';
       return html;
@@ -1828,7 +1818,7 @@
       : (existing ? (existing.bonusAnswers||[]).slice() : new Array(questions.length).fill(''));
     var html = '<div class="card">';
     html += '<div class="row" style="justify-content:space-between;margin-bottom:8px;">';
-    html += '<h3>'+(isSpecial ? esc(round.label||specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+esc(round.label):'')))+'</h3>';
+    html += '<h3>'+(isSpecial ? esc(round.label||specialTypeLabel(round.specialType)) : ('Krog '+round.number+(round.label?' — '+esc(round.label):'')))+'</h3>';
     html += '<span class="badge open">Odprto za oddajo</span>';
     html += '</div>';
     if(existing) html += '<p class="small muted">Napoved je že oddana — lahko jo urediš do zaklepa kroga.</p>';
@@ -1956,7 +1946,7 @@
 
   function renderHistoryRoundOverviewCard(round, subs){
     var isSpecial = round.kind==='special';
-    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+round.label:''));
+    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : ('Krog '+round.number+(round.label?' — '+round.label:''));
     var N = subs.length;
     var html = '<details class="card history-round"><summary>';
     html += '<span class="hrs-title">'+esc(titleLabel)+'</span>';
@@ -2143,7 +2133,6 @@
      imena managerja v oklepaju (začetnica imena + priimek, brez šumnikov), če ne gre,
      pokažemo ime ekipe. */
   function teamColLabel(team){
-    if(nbaSlug(team)) return String(team).trim().split(/\s+/).slice(-1)[0];
     var rk = resolveLogoKey(team); if(rk) team = rk;
     var key = managerKey(teamManagerFullName(team));
     if(key){
@@ -2429,7 +2418,7 @@
   function fmtPts(n){ return (typeof n==='number' && isFinite(n)) ? String(round2(n)) : '—'; }
 
   function predictionMatrixCardHtml(round, subs, isFirst){
-    var titleLabel = krogName(round)+(round.label ? ' — '+round.label : '');
+    var titleLabel = 'Krog '+round.number+(round.label ? ' — '+round.label : '');
     var graded = round.status==='graded' && (round.winners||[]).length>0;
     var open = (tablesOpenMap[round.id]!==undefined) ? tablesOpenMap[round.id] : isFirst;
     var matchups = round.matchups || [];
@@ -2550,7 +2539,7 @@
         var opts = (q.options||[]).filter(function(o){ return typeof o==='number'; });
         var max = opts.length ? Math.max.apply(null, opts) : 0;
         if(graded && typeof pts==='number'){
-          if(q.choiceOdds ? pts>0 : (pts>0 && pts>=max)) cls += ' pm-win'; // kvote: vsak zadetek je pravilen (točke = kvota)
+          if(pts>0 && pts>=max) cls += ' pm-win';
           else if(pts>0) cls += ' pm-part';
           else cls += ' pm-lose';
         }
@@ -2624,7 +2613,7 @@
 
   function renderHistoryRoundCard(round, sub){
     var isSpecial = round.kind==='special';
-    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round)+(round.label?' — '+round.label:''));
+    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : ('Krog '+round.number+(round.label?' — '+round.label:''));
     var totalStr = (sub && round.status==='graded' && sub.roundTotal!=null) ? ('+'+sub.roundTotal) : '—';
     var html = '<details class="card history-round"><summary>';
     html += '<span class="hrs-title">'+esc(titleLabel)+'</span>';
@@ -2738,7 +2727,7 @@
   }
   function roundTitleOf(round){
     if(round.kind==='special') return round.label || specialTypeLabel(round.specialType);
-    return krogName(round)+(round.label ? ' — '+round.label : '');
+    return 'Krog '+round.number+(round.label ? ' — '+round.label : '');
   }
 
   /* Seznam sprememb med prejšnjo (prev, lahko null) in novo napovedjo (data).
@@ -2948,7 +2937,7 @@
 
   /* ---------- Admin > Rounds ---------- */
   function nextRoundNumber(){
-    var max = 0; rounds.forEach(function(r){ if(r.kind!=='special' && !r.specialType && r.number>max) max=r.number; });
+    var max = 0; rounds.forEach(function(r){ if(r.kind!=='special' && r.number>max) max=r.number; });
     return max+1;
   }
 
@@ -3001,7 +2990,7 @@
     var sorted = rounds.slice().sort(function(a,b){ return (b.number||0)-(a.number||0); });
     sorted.forEach(function(r){
       var isSpecial = r.kind==='special';
-      var mainLabel = isSpecial ? (r.label || specialTypeLabel(r.specialType)) : (krogName(r));
+      var mainLabel = isSpecial ? (r.label || specialTypeLabel(r.specialType)) : ('Krog '+r.number);
       html += '<div class="round-item'+(r.id===editingRoundId?' editing':'')+'"><div class="meta"><span class="rlabel">'+esc(mainLabel)+'</span>';
       html += '<span class="badge '+r.status+'">'+statusLabel(r.status)+'</span>';
       if(isSpecial) html += '<span class="badge" style="background:var(--accent-soft);color:var(--accent-soft-ink);">Special</span>';
@@ -3028,7 +3017,7 @@
 
     html += '<div class="card"><h3>'+(editing?'Uredi krog':'Ustvari nov krog')+'</h3>';
     if(editing){
-      html += '<p class="small muted" style="margin-bottom:10px;">Urejaš: <strong style="color:var(--ink);">'+esc(editKind==='special' ? (editing.label||specialTypeLabel(editing.specialType)) : (krogName(editing)))+'</strong>'+
+      html += '<p class="small muted" style="margin-bottom:10px;">Urejaš: <strong style="color:var(--ink);">'+esc(editKind==='special' ? (editing.label||specialTypeLabel(editing.specialType)) : ('Krog '+editing.number))+'</strong>'+
         ' <button type="button" class="btn small ghost" id="cancelEditBtn" style="margin-left:8px;">Prekliči urejanje</button></p>';
       html += '<p class="small muted" style="margin-bottom:10px;">Če je krog že odprt in so uporabniki že oddali napovedi, spreminjanje tekem/vprašanj lahko poruši njihove obstoječe odgovore — spremembe uporabi previdno.</p>';
     } else {
@@ -3089,7 +3078,7 @@
     sorted.forEach(function(r){ if(r.status!=='draft') watchAdminRoundSubs(r.id); });
     bindRoundActions();
     bindAiBox('newMatchups');
-    bindDynamicQuestions('newBonusQs', 3, (editing && editing.specialType) ? 20 : 5, {matchupSource:'newMatchups'});
+    bindDynamicQuestions('newBonusQs', 3, 5, {matchupSource:'newMatchups'});
     bindDynamicQuestions('newSpecialQs', 10, 15, {allowGrid:true});
     if(!editing){
       $('#newRoundKind').addEventListener('change', function(){
@@ -3113,7 +3102,7 @@
   function statusLabel(s){ return {draft:'Osnutek', open:'Odprto', locked:'Zaklenjeno', graded:'Ocenjeno'}[s] || s; }
 
   function matchupEditorRow(i, teamA, teamB, recA, recB){
-    var opts = function(sel){ var list = TEAMS.slice(); if(sel && list.indexOf(sel)<0) list.push(sel); return list.map(function(t){ return '<option value="'+esc(t)+'"'+(t===sel?' selected':'')+'>'+esc(t)+'</option>'; }).join(''); };
+    var opts = function(sel){ return TEAMS.map(function(t){ return '<option value="'+esc(t)+'"'+(t===sel?' selected':'')+'>'+esc(t)+'</option>'; }).join(''); };
     return '<div class="matchup" data-mi="'+i+'" data-ra="'+esc(recA||'')+'" data-rb="'+esc(recB||'')+'"><span class="idx">'+(i+1)+'</span>' +
       '<select class="home-sel">'+'<option value="">— izberi ekipo —</option>'+opts(teamA)+'</select>' +
       '<select class="away-sel">'+'<option value="">— izberi ekipo —</option>'+opts(teamB)+'</select></div>';
@@ -3129,7 +3118,7 @@
     opts = opts || {};
     var type = q.type || 'text';
     var ptsStr = q.options!=null ? (Array.isArray(q.options)?q.options.join(','):q.options) : '0,3,5,7,10';
-    var choicesStr = (q.choices||[]).map(function(c){ return (q.choiceOdds && q.choiceOdds[c]!=null) ? (c+' @ '+q.choiceOdds[c]) : c; }).join(', ');
+    var choicesStr = (q.choices||[]).join(', ');
     var gridRowsStr = (q.gridRows||[]).join(', ');
     var gridColsStr = (q.gridCols||[]).join(', ');
     var html = '<div class="bonusq" data-bi="'+i+'"'+(q.gridRowChoices ? ' data-rowchoices="'+esc(JSON.stringify(q.gridRowChoices))+'"' : '')+(q.gridCorrect ? ' data-gridcorrect="'+esc(JSON.stringify(q.gridCorrect))+'"' : '')+'>';
@@ -3143,7 +3132,7 @@
 
     html += '<div class="field bq-choices-field" style="'+((type==='choice'||type==='multichoice')?'':'display:none;')+'">';
     html += '<label>Možni odgovori (ločeni z vejico)</label>';
-    html += '<input type="text" class="bq-choices" value="'+esc(choicesStr)+'" placeholder="npr. Da, Ne, Morda — ali s kvoto: Brunson @ 5.5, Towns @ 7">';
+    html += '<input type="text" class="bq-choices" value="'+esc(choicesStr)+'" placeholder="npr. Da, Ne, Morda">';
     html += '<div class="row" style="margin-top:6px;gap:6px;">';
     html += '<button type="button" class="btn small bq-fill-teams">Vse ekipe (16)</button>';
     if(opts.matchupSource) html += '<button type="button" class="btn small bq-fill-matchups">Matchupi kroga (8)</button>';
@@ -3239,8 +3228,6 @@
     $all('.bonusq', wrap).forEach(bindRow);
     renumber();
   }
-  /* Ime kroga: navadni krog = "Krog N"; XMAS krog (matchup krog z oznako specialType) = njegov naziv. */
-  function krogName(r){ return (r && r.specialType) ? (r.label || specialTypeLabel(r.specialType)) : ('Krog '+(r ? r.number : '')); }
   function specialTypeLabel(t){ return {seasonlong:'Season Long', xmas:'XMAS Special', allstar:'Allstar Special'}[t] || t; }
   function specialShortLabel(t){ return {seasonlong:'Season', xmas:'XMAS', allstar:'Allstar'}[t] || t; }
 
@@ -3368,18 +3355,7 @@
       if(type==='choice' || type==='multichoice'){
         var choicesInp = $('.bq-choices', row);
         var choicesRaw = choicesInp ? choicesInp.value : '';
-        var oddsMap = {}, names = [];
-        choicesRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(c){
-          var mo = (type==='choice') ? /^(.*?)\s*@\s*(\d+(?:\.\d+)?)$/.exec(c) : null;
-          if(mo && mo[1].trim()){ names.push(mo[1].trim()); oddsMap[mo[1].trim()] = parseFloat(mo[2]); } else names.push(c);
-        });
-        q.choices = names;
-        if(Object.keys(oddsMap).length){
-          // vprašanje s kvotami: pravilen odgovor prinese točke = kvota, napačen 0
-          q.choiceOdds = oddsMap;
-          var allPts = {0:true}; q.options.forEach(function(v){ allPts[v] = true; }); Object.keys(oddsMap).forEach(function(k){ allPts[oddsMap[k]] = true; });
-          q.options = Object.keys(allPts).map(parseFloat).sort(function(a,b){ return a-b; });
-        }
+        q.choices = choicesRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
       }
       if(type==='grid'){
         var rowsInp = $('.bq-grid-rows', row), colsInp = $('.bq-grid-cols', row);
@@ -3428,8 +3404,7 @@
       var matchups = readMatchupsFromWrap('newMatchups');
       var bonusQuestions = readBonusFromWrap('newBonusQs');
       if(matchups.some(function(m){ return !m.a || !m.b; })){ $('#createRoundMsg').textContent = 'Izpolni vseh 8 tekem.'; return; }
-      var maxBq = (editing && editing.specialType) ? 20 : 5;
-      if(bonusQuestions.length<3 || bonusQuestions.length>maxBq){ $('#createRoundMsg').textContent = 'Bonus vprašanj mora biti med 3 in '+maxBq+'.'; return; }
+      if(bonusQuestions.length<3 || bonusQuestions.length>5){ $('#createRoundMsg').textContent = 'Bonus vprašanj mora biti med 3 in 5.'; return; }
       if(!questionsValid(bonusQuestions)){ $('#createRoundMsg').textContent = 'Izpolni vsa bonus vprašanja (besedilo, možnosti/vrstice glede na tip, in vsaj eno točkovno vrednost).'; return; }
       if(editing){
         updateData = { number: number, label: label, matchups: matchups, bonusQuestions: bonusQuestions };
@@ -3457,7 +3432,7 @@
     btn.disabled = true; btn.textContent = editing ? 'Shranjujem …' : 'Ustvarjam …';
     var op = editing ? db.doc('rounds/'+editing.id).update(updateData) : db.collection('rounds').add(addData);
     op.then(function(){
-      toast(editing ? 'Spremembe shranjene.' : ((addData.kind==='matchup' ? krogName(addData) : addData.label)+' ustvarjen.'));
+      toast(editing ? 'Spremembe shranjene.' : ((addData.kind==='matchup' ? 'Krog '+addData.number : addData.label)+' ustvarjen.'));
       if(editing) editingRoundId = null;
       renderAdminRounds();
     }).catch(function(e){
@@ -3649,7 +3624,7 @@
     if(!gradingRoundId && gradable.length) gradingRoundId = gradable[0].id;
     var html = '<div class="card"><div class="field"><label>Izberi krog</label><select id="gradeRoundSelect">';
     gradable.forEach(function(r){
-      var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : (krogName(r));
+      var lbl = r.kind==='special' ? (r.label||specialTypeLabel(r.specialType)) : ('Krog '+r.number);
       html += '<option value="'+r.id+'"'+(r.id===gradingRoundId?' selected':'')+'>'+esc(lbl)+' ('+statusLabel(r.status)+')</option>';
     });
     html += '</select></div></div><div id="gradingArea"></div>';
@@ -3679,7 +3654,7 @@
   function renderGradingUI(round){
     var area = $('#gradingArea');
     var isSpecial = round.kind==='special';
-    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : (krogName(round));
+    var titleLabel = isSpecial ? (round.label || specialTypeLabel(round.specialType)) : ('Krog '+round.number);
     var html = '';
 
     if(!isSpecial){
@@ -3705,11 +3680,6 @@
       questions.forEach(function(q, qi){
         html += '<div class="bonusq"><div class="qtext">'+(qi+1)+'. '+esc(q.text)+'</div>';
         html += questionImageHtml(round, q, qi);
-        if(q.choiceOdds && (q.choices||[]).length){
-          html += '<div class="small muted" style="margin:4px 0;">Označi pravilen odgovor — točke (kvota) se vsem samodejno vpišejo:</div><div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px;">';
-          q.choices.forEach(function(c){ html += '<button type="button" class="btn small odds-pick" data-oq="'+qi+'" data-choice="'+esc(c)+'">'+esc(c)+' <span class="mono">'+esc(String(q.choiceOdds[c]!=null?q.choiceOdds[c]:''))+'</span></button>'; });
-          html += '<button type="button" class="btn small odds-pick" data-oq="'+qi+'" data-choice="">Nihče izmed naštetih (vsem 0)</button></div>';
-        }
         html += '<table class="grade-table"><thead><tr><th>Igralec</th><th>Odgovor</th><th>Točke</th></tr></thead><tbody>';
         gradingSubs.forEach(function(s){
           html += '<tr><td>'+esc(rosterName(s.userId))+'</td><td class="ans">'+(q.type==='grid' ? (String((s[answersField]||[])[qi]||'').split(';').map(function(x){ return esc(x.trim()); }).filter(Boolean).join('<br>')||'—') : esc((s[answersField]||[])[qi]||'—'))+'</td><td>';
@@ -3771,22 +3741,6 @@
         });
       });
     });
-    $all('.odds-pick').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        var qi = +btn.getAttribute('data-oq'), choice = btn.getAttribute('data-choice');
-        var q = questions[qi];
-        $all('.odds-pick[data-oq="'+qi+'"]').forEach(function(b){ b.classList.remove('primary'); });
-        btn.classList.add('primary');
-        gradingSubs.forEach(function(s){
-          var ans = String((s[answersField]||[])[qi]||'').trim();
-          var pt = (choice && ans===choice) ? parseFloat(q.choiceOdds[choice]) : 0;
-          if(!gradingBonusPts[s.userId]) gradingBonusPts[s.userId] = [];
-          gradingBonusPts[s.userId][qi] = pt;
-          var wrap = document.querySelector('[data-bonus-grade][data-user="'+s.userId+'"][data-q="'+qi+'"]');
-          if(wrap) $all('.ptbtn', wrap).forEach(function(b){ b.classList.toggle('selected', parseFloat(b.getAttribute('data-pt'))===pt); });
-        });
-      });
-    });
     $('#saveGradingBtn').addEventListener('click', function(){ saveGrading(round, false); });
     var finBtn = $('#finalizeGradingBtn');
     if(finBtn) finBtn.addEventListener('click', function(){ saveGrading(round, true); });
@@ -3823,7 +3777,7 @@
   }
 
   /* Ocenjevanje po delih.
-     finalize=false: shrani samo tisto, kar je izbrano (neizbrano ostane null = ni točkovano), krog ostane v svojem statusu
+     finalize=false: shrani samo tisto kar je izbrano (neizbrano ostane null = ni točkovano), krog ostane v svojem statusu
                      in admin dobi začasno lestvico. Če je krog že "ocenjen", mora biti izbrano vse (kot doslej).
      finalize=true : zahteva vse zmagovalce, neocenjeni bonusi štejejo 0, krog postane "ocenjen" (javno viden). */
   function saveGrading(round, finalize){
@@ -3900,7 +3854,7 @@
       else { upd.gradingPartial = true; upd.partialAt = new Date().toISOString(); }
       return db.doc('rounds/'+round.id).update(upd);
     }).then(function(){
-      toast(willBeGraded ? (krogName(round)+' ocenjen!') : 'Začasna ocena shranjena.');
+      toast(willBeGraded ? ('Krog '+round.number+' ocenjen!') : 'Začasna ocena shranjena.');
       resetBtns();
       gradingSubs.forEach(function(s){ var sc = scored.filter(function(x){ return x.sub.userId===s.userId; })[0]; if(sc){ s.matchPoints = sc.matchPoints; s.bonusPoints = sc.bonusPoints; s.roundTotal = sc.roundTotal; } });
       $('#gradePreview').innerHTML = gradingPreviewBlock(round, scored.map(function(sc){ return { name: rosterName(sc.sub.userId), match: sumNums(sc.matchPoints), bonus: sumNums(sc.bonusPoints), total: sc.roundTotal }; }), !willBeGraded);
