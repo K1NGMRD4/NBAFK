@@ -371,6 +371,17 @@
   #submitFormArea .bonusq{margin:16px 0;padding:14px 16px 16px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface-alt);}
   #submitFormArea .bonusq:first-child{border-top:1px solid var(--border);}
   #submitFormArea .bonusq .qtext{font-size:15px;margin-bottom:8px;}
+  /* Mreža igralcev s kvotami (prvi koš) - temna kot pri stavnici */
+  .odds-grid{background:#1f1f1f;border-radius:12px;padding:8px 10px 10px;max-width:520px;color:#fff;}
+  .odds-grid .og-head{display:flex;justify-content:space-between;padding:6px 8px 8px;font-size:12px;font-weight:700;color:#cfcfcf;letter-spacing:.03em;text-transform:uppercase;}
+  .odds-grid .og-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 6px;padding:6px 6px 6px 12px;border:2px solid transparent;border-radius:10px;background:transparent;color:#fff;font:inherit;cursor:pointer;text-align:left;}
+  .odds-grid .og-row:last-child{margin-bottom:0;}
+  .odds-grid .og-name{font-weight:700;font-size:14.5px;}
+  .odds-grid .og-odds{flex:none;min-width:92px;text-align:center;padding:11px 8px;border-radius:8px;background:#2c2c2c;color:#ffd500;font-family:var(--font-mono);font-weight:700;font-size:15px;transition:background .12s,color .12s;}
+  .odds-grid .og-row:hover .og-odds{background:#383838;}
+  .odds-grid .og-row.selected{border-color:#ffd500;background:rgba(255,213,0,.10);}
+  .odds-grid .og-row.selected .og-odds{background:#ffd500;color:#141414;}
+  .odds-grid .og-row.selected .og-name::before{content:'\2713  ';color:#ffd500;}
   /* Slike vprašanj so na namizju manjše; na telefonu ostanejo čez celo širino */
   @media (min-width:768px){ .bonusq img.qimg{max-width:440px;} }
   /* Tooltip + interaktivni tortni diagrami */
@@ -1729,6 +1740,17 @@
 
   function renderQuestionInput(q, i, val){
     var type = q.type || 'text';
+    if(type==='choice' && q.choiceOdds){
+      // mreža igralcev s kvotami (npr. prvi koš): klik na vrstico/kvoto izbere igralca, izbrana vrstica se obarva
+      var og = '<input type="hidden" data-bonus="'+i+'" value="'+esc(val||'')+'">';
+      og += '<div class="odds-grid" data-odds="'+i+'"><div class="og-head"><span>Igralec</span><span>Kvota</span></div>';
+      (q.choices||[]).forEach(function(c){
+        var o = parseFloat(q.choiceOdds[c]);
+        og += '<button type="button" class="og-row'+(val===c?' selected':'')+'" data-choice="'+esc(c)+'"><span class="og-name">'+esc(c)+'</span><span class="og-odds">'+(isNaN(o)?'':o.toFixed(2))+'</span></button>';
+      });
+      og += '</div>';
+      return og;
+    }
     if(type==='choice'){
       var html = '<select data-bonus="'+i+'"><option value="">— izberi —</option>';
       (q.choices||[]).forEach(function(c){
@@ -1797,6 +1819,17 @@
 
   function bindQuestionInputs(questions){
     questions.forEach(function(q, i){
+      if(q.type==='choice' && q.choiceOdds){
+        var og = $('.odds-grid[data-odds="'+i+'"]');
+        var ogHidden = $('input[type=hidden][data-bonus="'+i+'"]');
+        if(og && ogHidden) $all('.og-row', og).forEach(function(row){
+          row.addEventListener('click', function(){
+            $all('.og-row', og).forEach(function(r){ r.classList.remove('selected'); });
+            row.classList.add('selected');
+            ogHidden.value = row.getAttribute('data-choice');
+          });
+        });
+      }
       if(q.type==='multichoice'){
         var wrap = $('.mc-options[data-mc="'+i+'"]');
         if(!wrap) return;
@@ -1854,7 +1887,7 @@
     questions.forEach(function(q, i){
       html += '<div class="bonusq">';
       html += '<div class="qtext">'+esc(q.text)+'</div>';
-      html += questionImageHtml(round, q, i);
+      if(!q.choiceOdds) html += questionImageHtml(round, q, i); // pri mreži s kvotami slika ni potrebna
       html += renderQuestionInput(q, i, bonus[i]||'');
       html += '</div>';
     });
