@@ -367,6 +367,12 @@
   .bonusq{padding:12px 0;border-top:1px dashed var(--border);}
   .bonusq:first-child{border-top:none;}
   .bonusq .qtext{font-weight:700;margin-bottom:6px;}
+  /* Oddaja napovedi: vsako vprašanje je svoj jasno ločen blok (da je razvidno, kateri izbirnik spada k kateri sliki) */
+  #submitFormArea .bonusq{margin:16px 0;padding:14px 16px 16px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface-alt);}
+  #submitFormArea .bonusq:first-child{border-top:1px solid var(--border);}
+  #submitFormArea .bonusq .qtext{font-size:15px;margin-bottom:8px;}
+  /* Slike vprašanj so na namizju manjše; na telefonu ostanejo čez celo širino */
+  @media (min-width:768px){ .bonusq img.qimg{max-width:440px;} }
   /* Tooltip + interaktivni tortni diagrami */
   #tipBox{position:fixed;z-index:9999;display:none;pointer-events:none;max-width:270px;background:#15181c;color:#fff;border-radius:9px;padding:8px 11px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:normal;}
   .pie-chart{cursor:pointer;}
