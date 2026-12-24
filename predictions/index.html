@@ -3132,7 +3132,7 @@
     var choicesStr = (q.choices||[]).map(function(c){ return (q.choiceOdds && q.choiceOdds[c]!=null) ? (c+' @ '+q.choiceOdds[c]) : c; }).join(', ');
     var gridRowsStr = (q.gridRows||[]).join(', ');
     var gridColsStr = (q.gridCols||[]).join(', ');
-    var html = '<div class="bonusq" data-bi="'+i+'"'+(q.gridRowChoices ? ' data-rowchoices="'+esc(JSON.stringify(q.gridRowChoices))+'"' : '')+(q.gridCorrect ? ' data-gridcorrect="'+esc(JSON.stringify(q.gridCorrect))+'"' : '')+'>';
+    var html = '<div class="bonusq" data-bi="'+i+'"'+(q.gridRowChoices ? ' data-rowchoices="'+esc(JSON.stringify(q.gridRowChoices))+'"' : '')+(q.gridCorrect ? ' data-gridcorrect="'+esc(JSON.stringify(q.gridCorrect))+'"' : '')+(q.image ? ' data-image="'+esc(q.image)+'"' : '')+'>';
     html += '<div class="field"><label>Vprašanje '+(i+1)+'</label><input type="text" class="bq-text" value="'+esc(q.text||'')+'" placeholder="npr. Koliko točk bo dosegel Luka Dončić?"></div>';
     html += '<div class="field"><label>Tip vprašanja</label><select class="bq-type">';
     QUESTION_TYPES.forEach(function(t){
@@ -3365,6 +3365,7 @@
       var ptsRaw = $('.bq-pts', row).value.trim();
       var opts = ptsRaw.split(',').map(function(s){ return parseFloat(s.trim()); }).filter(function(n){ return !isNaN(n); });
       var q = { text: text, type: type, options: opts };
+      var imgAttr = row.getAttribute('data-image'); if(imgAttr) q.image = imgAttr; // slika vprašanja se ob urejanju ohrani
       if(type==='choice' || type==='multichoice'){
         var choicesInp = $('.bq-choices', row);
         var choicesRaw = choicesInp ? choicesInp.value : '';
